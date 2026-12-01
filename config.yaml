@@ -1,0 +1,114 @@
+# ============================================================
+# ClipHub Factory — конфигурация
+# ============================================================
+
+general:
+  timezone: "Europe/Moscow"
+  # Как часто крутить конвейер (каждые N часов: загрузка -> монтаж -> публикация)
+  run_every_hours: 6
+  # Максимум роликов, публикуемых за один прогон (защита от квот/флуда)
+  max_publish_per_run: 3
+  workdir: "./data"          # временные файлы (загрузки, кэш транскриптов)
+  outdir: "./output"         # готовые ролики перед публикацией
+  log_file: "./logs/cliphub.log"
+
+funpay:
+  # Рекламный баннер, налагаемый на видео
+  banner:
+    text: "Купить PoE2 / игры дешево → FunPay"
+    image: null              # путь к PNG-логотипу (null = только текст)
+    position: "bottom"       # top | bottom
+    # FFmpeg drawtext: белый текст с черной обводкой, полупрозрачная плашка
+    fontsize: 42
+    fontcolor: "white"
+    box: true
+    boxcolor: "black@0.55"
+    boxborderw: 18
+    margin: 60               # отступ от края (px по высоте 1920)
+    show_first_sec: 3        # показывать баннер первые N секунд крупно
+    watermark_last_pct: 15   # последние N% ролика — угольный водяной знак
+  referral_url: "https://funpay.com/l/6bk/?utm_source=youtube&utm_content=cliphub"
+  # Реферальная ссылка также вставляется в описание и pinned-комментарий
+
+sources:
+  poe:                     # Path of Exile 1/2 — хайлайты стримов
+    enabled: true
+    weight: 1.0
+    channels:
+      - "https://www.youtube.com/@poe"
+      - "https://www.youtube.com/@pathofexile"
+    keywords_boost: ["boss", "death", "mapping", "divination", "beast", "pob", "mg", "uber"]
+    min_views: 5000
+    lookback_days: 14
+    max_download_mb: 1500
+
+  streamers_ru:            # Нарезки русскоязычных игровых стримеров
+    enabled: true
+    weight: 1.0
+    channels:
+      - "https://www.youtube.com/@beshentsa"
+      - "https://www.youtube.com/@T2x2hd"
+      - "https://www.youtube.com/@Kuplinov"
+    keywords_boost: ["смех", "FAIL", "рил", "момент", "тикток", "18+", "чсв"]
+    min_views: 20000
+    lookback_days: 10
+    max_download_mb: 1500
+
+  tech:                    # Нейросети, IT-новости, технологии
+    enabled: true
+    weight: 1.0
+    channels:
+      - "https://www.youtube.com/@DanKozlovOfficial"     # AI/IT новости RU
+      - "https://www.youtube.com/@TwoStartupsPodcast"
+      - "https://www.youtube.com/@mattnichols"           # AI news EN (перевод фраз не делаем, берем визуальные моменты)
+    keywords_boost: ["GPT", "Claude", "Gemini", "нейросет", "openai", "Sora", "LLM", "вышел", "релиз"]
+    min_views: 10000
+    lookback_days: 7
+    max_download_mb: 1500
+
+clip:
+  duration_min_s: 22       # целевая длина Shorts
+  duration_max_s: 58
+  candidates_per_video: 8  # сколько клипов генерируем из одного исходника
+  silence_gap_s: 0.55      # пауза, обозначающая границу фразы/момента
+  energy_weight: 0.35      # вес аудиоэнергии при скоринге
+  keyword_weight: 0.45     # вес ключевых слов в транскрипте
+  transcript_density_weight: 0.20  # плотность речи ( dinamичность )
+  hook_overlap_max_s: 1.5  # допустимое наложение уже выбранных клипов
+  vertical:
+    width: 1080
+    height: 1920
+    crop_mode: "auto"      # auto (детекция спикера через simple face-less center) | center
+  subtitle:
+    enabled: true
+    font_size: 60
+    primary_color: "&H00FFFFFF"
+    outline_color: "&H00000000"
+    outline: 3
+    margin_v: 340          # субтитры выше баннера
+
+publish:
+  privacy_status: "public"          # public | unlisted (для теста)
+  every_n_hours: 6                  # расписание публикации
+  daily_quota_safe_limit: 5         # своих лимитов лучше не превышать
+  title_templates:
+    poe: ["{hook} #shorts #poe2", "{hook} 🔥 #shorts #pathofexile", "POE2: {hook} #shorts"]
+    streamers_ru: ["{hook} 😂 #shorts #стример", "{hook} #shorts #нарезка", "ЛУЧШИЙ МОМЕНТ: {hook} #shorts"]
+    tech: ["{hook} 🤖 #shorts #нейросети", "AI: {hook} #shorts #it", "{hook} #shorts #технологии"]
+  description_template: |
+    {hook}
+
+    Источник: {source_title} ({source_url})
+
+    💰 Игровые товары и услуги безопасно и дешево:
+    👉 {referral_url}
+
+    #shorts #{tags}
+  tags_max: 12
+  # Путь к JSON с токенами OAuth (создается один раз командой authorize)
+  credentials_json: "./secrets/youtube_oauth.json"
+  client_secrets_json: "./secrets/client_secrets.json"
+  channel_id: ""   # пусто = определить автоматически через channels?part=mine
+
+state:
+  db_file: "./data/state.sqlite3"   # что уже скачивали/публиковали (дедупликация)
